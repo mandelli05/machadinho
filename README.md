@@ -93,4 +93,4 @@ Textos do corpus [Machado, do NLTK](https://www.nltk.org/nltk_data/), montado a 
 
 O olho é o de Capitu, de Dom Casmurro, com os seus "olhos de ressaca". As ondas em volta são o mar.
 
-Feito por **Matheus Mandelli**, engenheiro de IA, com o Claude · [LinkedIn](https://www.linkedin.com/in/matheusmandelli) · [Portfólio](https://mandelli05.github.io)
+Feito por **Matheus Mandelli**, engenheiro de IA · [LinkedIn](https://www.linkedin.com/in/matheusmandelli) · [Portfólio](https://mandelli05.github.io)
