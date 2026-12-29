@@ -36,6 +36,12 @@ button, input { font: inherit; color: inherit; } button { cursor: pointer; } but
 #barras i { display: block; width: var(--w); min-width: 2px; height: 13px; background: var(--tinta); transition: width .16s ease; } #barras em { font-style: normal; font-size: 14px; text-align: right; font-variant-numeric: tabular-nums; }
 #barras .foi { color: var(--vivo); } #barras .foi i { background: var(--vivo); } #barras button:hover i { background: var(--vivo); }
 
+.modo { display: flex; margin-top: 12px; } .modo button { flex: 1; min-height: 44px; padding: 0 8px; border: 1.5px solid var(--tinta); background: var(--papel); font-weight: 600; font-size: 14px; } .modo button + button { border-left: 0; }
+.modo [aria-pressed=true] { background: var(--tinta); color: var(--papel); } .modo #m-operar[aria-pressed=true] { background: var(--vivo); } .escolha #dica { min-height: 2.8em; margin-top: 8px; }
+.cirurgia { grid-column: 1 / -1; margin-top: 18px; padding-top: 18px; border-top: 3px solid var(--vivo); } .cirurgia[hidden], .lados[hidden] { display: none; }
+.placar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; } .placar b { font: 400 clamp(54px, 7vw, 92px)/1 "Abril Fatface", Didot, serif; color: var(--vivo); } .placar span { flex: 1 1 260px; max-width: 46ch; font-size: 18px; line-height: 1.4; }
+.lados { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 18px clamp(24px, 4vw, 56px); margin: 18px 0 20px; } .lados h3 { margin: 0 0 6px; font: 700 15px/1.4 "Libre Franklin", Arial, sans-serif; } .lados p { font: 400 21px/1.5 "Old Standard TT", Georgia, serif; } .lados b { color: var(--vivo); }
+
 .botoes { display: flex; flex-wrap: wrap; gap: 8px; } .ideias { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
 .botoes button, .ideias button, form button { flex: none; min-height: 46px; padding: 0 18px; border: 1.5px solid var(--tinta); background: var(--papel); font-weight: 600; font-size: 15px; white-space: nowrap; }
 .botoes button:hover:not(:disabled), .ideias button:hover { background: var(--tinta); color: var(--papel); } .mesa .cheio, .mesa form button { background: var(--tinta); color: var(--papel); } .mesa .cheio:hover:not(:disabled), .mesa form button:hover:not(:disabled) { background: var(--vivo); border-color: var(--vivo); color: var(--papel); }

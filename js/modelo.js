@@ -78,6 +78,7 @@ export class Modelo {
     this.v = Array.from({ length: camadas }, () => new Float32Array(contexto * d));
     this.h = new Float32Array(d); this.qkv = new Float32Array(3 * d); this.o = new Float32Array(d);
     this.t = 0;
+    this.desligados = null;   /* Uint8Array com um 1 em cada neurônio desligado (js/cirurgia.js) */
   }
   reiniciar() { this.t = 0; }
   get cheio() { return this.t >= this.cfg.contexto; }
@@ -118,6 +119,7 @@ export class Modelo {
       const sobe = new Float32Array(4 * d);
       linear(this.h, b('sobe'), b('sobeb'), sobe);
       for (let i = 0; i < sobe.length; i++) sobe[i] = gelu(sobe[i]);
+      if (this.desligados) for (let i = 0, k = c * sobe.length; i < sobe.length; i++, k++) if (this.desligados[k]) sobe[i] = 0;
       neuronios.push(sobe);
       linear(sobe, b('desce'), b('desceb'), this.o);
       for (let i = 0; i < d; i++) x[i] += this.o[i];

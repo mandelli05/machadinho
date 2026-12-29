@@ -18,8 +18,13 @@ Um GPT pequeno, escrito e treinado do zero, que aprendeu a escrever lendo Machad
 | Risco embaixo da palavra | A surpresa. Quanto mais grosso, menos provável era |
 | Olho fechado | A memória de 128 pedaços encheu, e ele está relendo os últimos 64 |
 | Ousadia | A temperatura do sorteio |
+| Furo na íris | Um neurônio que você desligou |
 
 Dá pra tocar em qualquer palavra, ver o que mais ele pensou em escrever e trocar. A história muda dali pra frente.
+
+### Operar o cérebro
+
+Em **Operar o cérebro**, tocar numa opção não troca a palavra: muda quem escolhe. A página acha os neurônios que fazem ele preferir a favorita, desliga, relê o trecho e confere se a escolha mudou. Em “Marcela amou-me durante quinze”, ele prefere “dias”. Com 5 dos 3.072 desligados, prefere “anos”. Dá pra religar tudo ou mandar o cérebro operado num link.
 
 ## Resultado
 
@@ -36,6 +41,7 @@ Medido em 12 textos de Machado que ficaram fora do treino.
 - **Palavras:** 97% das que ele escreve existem nos livros do treino. Num texto de Machado que ele nunca viu, são 99%.
 - **Trava de palavras:** algumas palavras ele não leu e não escreve. A lista vale no treino e na hora de escrever. O teste gera 60 textos com a ousadia no máximo e não deixa passar nenhuma.
 - **Navegador igual ao treino:** o teste compara as 1.024 notas do JavaScript com as do Python e aceita no máximo 0,00002 de diferença.
+- **Cirurgia:** em 60 trechos escritos por ele, a 2ª opção virou a favorita em 56, com 3 neurônios desligados na mediana. A 5ª virou em 42, com 21. O limite é 55. Desligando a mesma quantidade de outros neurônios ativos, sorteados, a 2ª só virou em 2 de 56. São as sementes 11, 22 e 33 do `testes/medir-cirurgia.mjs`, com 20 casos cada.
 
 A mesma frase, ao longo do treino:
 
@@ -59,9 +65,11 @@ A mesma frase, ao longo do treino:
 | `treino/medir.py` | As medidas desta página: trigramas, cópia, hábito de cada cabeça e amostras |
 | `treino/exportar.py` | Leva os pesos para int8, com uma escala por linha |
 | `js/modelo.js` | O modelo no navegador: tokenizador, atenção com cache, sorteio e a trava de palavras, sem biblioteca |
+| `js/cirurgia.js` | A cirurgia: quais neurônios sustentam uma palavra, o teste com eles desligados e o link |
 | `js/olho.js` | O olho: a gravura e os 3.072 neurônios, em canvas |
 | `js/pagina.js` | A escrita, os fios, as opções e a troca de palavra |
-| `testes/testes.mjs` | Confere o JavaScript contra o Python e a trava de palavras |
+| `testes/testes.mjs` | Confere o JavaScript contra o Python, a trava de palavras e a cirurgia |
+| `testes/medir-cirurgia.mjs` | Mede em quantos casos a cirurgia funciona |
 
 ### Abrir no seu computador
 

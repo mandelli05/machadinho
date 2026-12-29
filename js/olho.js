@@ -7,7 +7,7 @@ export function criarOlho(tela) {
   const c = tela.getContext('2d');
   const N = RAIOS * ANEIS, alvo = new Float32Array(N), valor = new Float32Array(N), fibra = new Float32Array(RAIOS);
   for (let i = 0; i < RAIOS; i++) fibra[i] = .5 + .5 * Math.sin(i * 2.399) * Math.cos(i * .71);
-  const e = { L: 0, A: 0, olhar: [0, 0], alvoOlhar: [0, .25], pisca: 0, fechado: false, proxima: 3, pupila: .36, alvoPupila: .36, onda: [], t: 0, parado: false };
+  const e = { L: 0, A: 0, olhar: [0, 0], alvoOlhar: [0, .25], pisca: 0, fechado: false, cortes: [], proxima: 3, pupila: .36, alvoPupila: .36, onda: [], t: 0, parado: false };
   let tinta = '#111', papel = '#fff', vivo = '#e2231a', ultimo = 0, pedido = 0, visivel = true;
 
   function cores() {
@@ -77,6 +77,12 @@ export function criarOlho(tela) {
       }
       c.fill();
     }
+    /* neurônio desligado: um furo na íris, com a borda vermelha */
+    c.fillStyle = papel; c.strokeStyle = vivo; c.lineWidth = Math.max(1.5, m.R * .018);
+    for (const i of e.cortes) {
+      const an = Math.floor(i / RAIOS), r = pup + vaoR * (an + .6), g = (i % RAIOS + (an % 2) * .5) / RAIOS * 2 * Math.PI;
+      c.beginPath(); c.arc(x0 + Math.cos(g) * r, y0 + Math.sin(g) * r, Math.max(3.2, m.R * .04), 0, 6.2832); c.fill(); c.stroke();
+    }
     c.fillStyle = tinta; c.beginPath(); c.arc(x0, y0, pup, 0, 6.2832); c.fill();
     c.lineWidth = Math.max(1.6, m.R * .03); c.strokeStyle = tinta; c.beginPath(); c.arc(x0, y0, m.R, 0, 6.2832); c.stroke();
     /* a janela refletida */
@@ -127,6 +133,7 @@ export function criarOlho(tela) {
     pupilaNaPagina() { const r = tela.getBoundingClientRect(), [x, y] = centro(medidas()); return [x + r.left, y + r.top]; },
     susto(f) { if (f > .45) e.onda.push({ r: 0, f }); e.alvoPupila = .3 + .16 * Math.min(1, f); },
     fechar(sim) { e.fechado = sim; },
+    furar(quais) { e.cortes = quais; if (e.parado) desenhar(); },
     parar(sim) { e.parado = sim; if (!sim) { ultimo = performance.now(); seguir(); } },
   };
 }

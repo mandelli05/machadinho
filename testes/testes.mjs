@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { Modelo, Tokenizador, abrirPesos, chances, sortear, travar } from '../js/modelo.js';
+import { desempacotar, empacotar, operar } from '../js/cirurgia.js';
 
 const ler = (f) => readFileSync(new URL(f, import.meta.url));
 const info = JSON.parse(ler('../modelo/modelo.json')), ref = JSON.parse(ler('./referencia.json')), bin = ler('../modelo/modelo.bin');
@@ -36,6 +37,28 @@ for (const comeco of ['Que ', 'Com os ', 'O di', 'A fei', '-- Vá para o ', 'Era
   escapou.push(...(texto.toLowerCase().match(/\p{L}+/gu) || []).filter((w) => info.trava.some((x) => w.startsWith(x))));
 }
 assert.deepEqual(escapou, []);
+
+// 6. a cirurgia: sem nenhum neurônio desligado, a conta é idêntica à de antes
+const ultima = (ids) => { modelo.reiniciar(); let q; for (const id of ids) q = modelo.passo(id); return q.notas; };
+const maior = (n) => n.indexOf(Math.max(...n)), quinze = tok.codificar('Marcela amou-me durante quinze'), [dias, anos] = [' dias', ' anos'].map((x) => tok.id.get(x));
+const inteiro = ultima(quinze); modelo.desligados = new Uint8Array(3072); assert.deepEqual(ultima(quinze), inteiro); modelo.desligados = null;
+assert.equal(maior(inteiro), dias);
+
+// 7. com poucos desligados ele passa a preferir "anos"; com a mesma quantidade de outros neurônios ativos, não
+const op = await operar(modelo, quinze, anos, maior);
+assert.equal(op.fim, 'ok'); assert.equal(op.favorita, dias); assert.equal(op.quais.length, 5); assert.equal(maior(ultima(quinze)), anos);
+const operado = modelo.desligados; modelo.desligados = null; modelo.reiniciar(); let ativos; for (const id of quinze) ativos = modelo.passo(id).neuronios;
+const outros = ativos.flatMap((v, c) => Array.from(v, (x, n) => [c * v.length + n, x])).filter(([n]) => !operado[n]).sort((a, b) => b[1] - a[1]).slice(0, 300);
+for (let k = 0; k < 10; k++) { modelo.desligados = new Uint8Array(3072); for (let j = 0; j < 5; j++) modelo.desligados[outros[k * 30 + j * 6][0]] = 1; assert.equal(maior(ultima(quinze)), dias); }
+
+// 8. operação que falha ou é cancelada deixa o cérebro como estava
+modelo.desligados = null; assert.equal((await operar(modelo, quinze, dias, maior)).fim, 'ja');
+assert.equal((await operar(modelo, quinze, tok.id.get('Û'), maior)).fim, 'falhou'); assert.equal(modelo.desligados, null);
+assert.equal((await operar(modelo, quinze, anos, maior, { vale: () => false })).fim, 'cancelada'); assert.equal(modelo.desligados, null);
+
+// 9. o link leva e traz a mesma operação, e recusa o que não faz sentido
+assert.deepEqual(desempacotar('#' + empacotar(quinze, operado), info.config), { ids: quinze, desligados: operado });
+for (const ruim of ['', '#operado=', '#operado=1_', '#operado=1..2_3', '#operado=zzz_1', '#operado=1_zzz', '#operado=1_1<b>', '#operado=' + Array(97).fill('1').join('.') + '_1']) assert.equal(desempacotar(ruim, info.config), null, ruim);
 
 const t0 = performance.now(); modelo.reiniciar(); for (let i = 0; i < 100; i++) modelo.passo(ref.ids[i % ref.ids.length]);
 console.log(`ok · maior diferença para o Python: ${pior.toExponential(1)} · ${((performance.now() - t0) / 100).toFixed(1)} ms por ficha`);

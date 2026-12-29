@@ -1,5 +1,6 @@
 /* A página: escreve pedaço por pedaço e mostra, a cada escolha, os neurônios, a atenção e as opções. */
-import { carregar, chances, sortear, travar } from './modelo.js';
+import { Modelo, carregar, chances, sortear, travar } from './modelo.js';
+import { desempacotar, empacotar, operar } from './cirurgia.js';
 import { criarOlho } from './olho.js';
 
 const $ = (s) => document.querySelector(s);
@@ -12,16 +13,18 @@ const olho = criarOlho($('#olho')); olho.fechar(true);
 let info, tok, modelo;
 let fio = [], base = 0, atual = null, foco = -1, cabeca = -1, ousadia = .8;
 let andando = false, relogio = 0, lendo = false, limite = 0;
+let modo = 'trocar', operando = false, vez = 0, fila = [], pacote = '';   /* fila: pedaços já sorteados na operação, à espera de ir pra tela. pacote: a operação em forma de link */
 
 /* ---------- o que o modelo devolve em cada passo ---------- */
 
-function ler(ficha) {
-  const r = modelo.passo(ficha), { camadas, cabecas } = info.config, n = r.atencao[0][0].length;
+const ler = (ficha) => leitura(modelo.passo(ficha));
+const emCurso = (ids) => (tok.decodificar(ids.slice(-9)).match(/\p{L}+$/u) || [''])[0];
+function leitura(r) {
+  const { camadas, cabecas } = info.config, n = r.atencao[0][0].length;
   const media = new Float32Array(n), neur = new Float32Array(info.config.largura * 4 * camadas);
   for (const camada of r.atencao) for (const h of camada) for (let j = 0; j < n; j++) media[j] += h[j] / (camadas * cabecas);
   r.neuronios.forEach((v, c) => { for (let i = 0, k = c * v.length; i < v.length; i++, k++) neur[k] = Math.min(1, Math.max(0, v[i] / info.escala_neuronios[c])); });
-  const palavra = (tok.decodificar(fio.slice(-9).map((f) => f.id)).match(/\p{L}+$/u) || [''])[0];
-  return montar({ notas: r.notas, media, cabecas: r.atencao.flat(), neur, base, palavra });
+  return montar({ notas: r.notas, media, cabecas: r.atencao.flat(), neur, base, palavra: emCurso(fio.map((f) => f.id)) });
 }
 function montar(st) {
   st.p = travar(chances(st.notas, ousadia), info.vocab, info.trava, st.palavra);
@@ -46,14 +49,14 @@ function por(id, antes, seu) {
   caixa.append(f.el); fio.push(f); caixa.scrollTop = caixa.scrollHeight;
 }
 function cortar(i) {
-  const caixa = $('#texto');
+  const caixa = $('#texto'); fila = [];
   while (fio.length > i) { const f = fio.pop(); const antes = f.el.previousSibling; f.el.remove(); if (antes && antes.nodeType === 3) antes.remove(); }
   caixa.scrollTop = caixa.scrollHeight;
 }
 
 /* a memória dele tem 128 pedaços; quando enche, ele fecha o olho e relê só os últimos 64 */
-async function reler() {
-  lendo = true; olho.fechar(true); base = Math.max(0, fio.length - 64); modelo.reiniciar();
+async function reler(de = Math.max(0, fio.length - 64)) {
+  lendo = true; olho.fechar(true); base = de; modelo.reiniciar();
   for (let i = base; i < fio.length; i++) { atual = ler(fio[i].id); if ((i - base) % 4 === 3) await new Promise((r) => setTimeout(r)); }
   olho.fechar(false); lendo = false;
 }
@@ -95,7 +98,7 @@ function nome(t) {
 }
 const barras = Array.from({ length: 8 }, () => {
   const li = document.createElement('li'), el = document.createElement('button'); el.type = 'button'; el.append(document.createElement('b'), document.createElement('i'), document.createElement('em'));
-  li.append(el); $('#barras').append(li); const b = { el, id: -1 }; el.addEventListener('click', () => trocar(b.id)); return b;
+  li.append(el); $('#barras').append(li); const b = { el, id: -1 }; el.addEventListener('click', () => (modo === 'operar' ? cirurgia(b.id) : trocar(b.id))); return b;
 });
 
 /* ---------- escrever ---------- */
@@ -110,7 +113,7 @@ async function passo(id) {
 }
 async function bater() {
   if (!andando || lendo) return;
-  const id = await passo(), t = tok.vocab[id];
+  const id = await passo(fila.shift()), t = tok.vocab[id];
   if (!andando) return;
   if (fio.length >= limite && /[.!?]$/.test(t)) { parar('Terminou o trecho. Dá pra continuar ou mexer nele.'); return; }
   relogio = setTimeout(bater, /[.!?;\n]/.test(t) ? 420 : 170);
@@ -123,10 +126,10 @@ function parar(aviso) {
   andando = false; clearTimeout(relogio); $('#rodar').textContent = 'Continuar'; $('#texto').classList.remove('vivo'); $('#estado').textContent = aviso || 'Pausado. Toque numa opção pra escolher por ele.';
   if (atual && !lendo) mostrar(atual);
 }
-async function comecar(frase, ja = true) {
-  clearTimeout(relogio); andando = false; soltarFoco(); while (lendo) await new Promise((r) => setTimeout(r, 30));
+async function comecar(frase, ja = true) {   /* frase: texto, ou os pedaços que vieram num link */
+  vez++; fila = []; clearTimeout(relogio); andando = false; soltarFoco(); while (lendo) await new Promise((r) => setTimeout(r, 30));
   fio = []; base = 0; $('#texto').textContent = ''; modelo.reiniciar(); limite = 120;
-  let ids = tok.codificar(frase.replace(/—/g, '--').replace(/[“”]/g, '"')); if (!ids.length) ids = tok.codificar(COMECOS[0]);
+  let ids = Array.isArray(frase) ? frase : tok.codificar(frase.replace(/—/g, '--').replace(/[“”]/g, '"')); if (!ids.length) ids = tok.codificar(COMECOS[0]);
   for (const id of ids.slice(0, 100)) { por(id, atual && fio.length ? atual : null, true); atual = ler(id); }
   mostrar(atual); if (ja) andar(); else parar();
 }
@@ -140,12 +143,74 @@ function focar(i) {
   $('#estado').textContent = `Aqui ele escolheu “${vista(tok.vocab[fio[i].id]).trim()}”. Toque em outra opção e a história muda daqui pra frente.`;
 }
 async function trocar(id) {
-  if (lendo || id < 0) return;
+  if (lendo || operando || id < 0) return;
   if (foco >= 0) {
     const i = foco, st = fio[i].antes; soltarFoco(); cortar(i);
     if (st.base === base && i - base < info.config.contexto) { modelo.t = i - base; atual = st; } else await reler();
   } else if (andando) { parar(); return; }
-  await passo(id); andar();
+  fila = []; await passo(id); andar();
+}
+
+/* ---------- operar: desligar neurônios até ele preferir a outra palavra ---------- */
+
+function escolherModo(m) {
+  modo = m; for (const x of ['trocar', 'operar']) $('#m-' + x).setAttribute('aria-pressed', String(x === m));
+  $('#dica').textContent = m === 'operar' ? 'Toque na palavra que você queria. Ele acha os neurônios que impedem e desliga.' : 'Toque numa opção e a história segue por ela.';
+  if (andando) parar();
+}
+/* escreve a partir do trecho lido, sem tocar na tela, e devolve o modelo ao mesmo ponto */
+function rascunho(m, ids, primeira, sorte) {
+  const novos = [primeira], t = m.t; let r = m.passo(primeira);
+  for (const s of sorte) {
+    if (m.cheio || (novos.length > 7 && /[.!?]$/.test(tok.vocab[novos.at(-1)]))) break;
+    const f = sortear(travar(chances(r.notas, ousadia), info.vocab, info.trava, emCurso([...ids, ...novos])), .92, () => s);
+    novos.push(f); r = m.passo(f);
+  }
+  m.t = t; return novos;
+}
+function lado(onde, ids, novos) {
+  const b = document.createElement('b'); b.textContent = vista(tok.vocab[novos[0]]);
+  let rabo = vista(tok.decodificar(ids)); if (rabo.length > 60) rabo = '…' + rabo.slice(-60).replace(/^\S*/, '');
+  $(onde).replaceChildren(rabo, b, vista(tok.decodificar(novos.slice(1))));
+}
+function placar(n, frase, lados) { $('#placar b').textContent = br(n); $('#placar span').textContent = frase; $('#lados').hidden = !lados; $('#cirurgia').hidden = false; }
+const furos = (m) => (m ? [...m.keys()].filter((i) => m[i]) : []);
+
+async function cirurgia(alvo) {
+  if (lendo || operando || alvo < 0) return;
+  if (andando) { parar(); return; }
+  const i = foco >= 0 ? foco : fio.length, de = foco >= 0 ? fio[i].antes.base : base, ini = i - de > 96 ? i - 64 : de;
+  const ids = fio.slice(ini, i).map((f) => f.id), palavra = emCurso(fio.slice(0, i).map((f) => f.id)), minha = vez;
+  /* opera numa cópia: os pesos são os mesmos, só a memória é outra. Se falhar, nada muda aqui */
+  const mesa = new Modelo(info.config, modelo.p); mesa.desligados = modelo.desligados;
+  const sorte = Array.from({ length: 26 }, Math.random), q = (id) => `“${nome(vista(tok.vocab[id]))}”`; let velho;
+  operando = true; olho.fechar(true); $('#rodar').disabled = $('#um').disabled = true; $('#estado').textContent = 'Lendo o trecho…';
+  let r;
+  try {
+    r = await operar(mesa, ids, alvo, (notas) => { const p = travar(chances(notas), info.vocab, info.trava, palavra); return p.indexOf(Math.max(...p)); }, {
+      antes: (_, favorita) => { velho = rascunho(mesa, ids, favorita, sorte); },
+      aviso: (k) => { $('#estado').textContent = `Testando com ${k} ${k > 1 ? 'neurônios desligados' : 'neurônio desligado'}…`; },
+      vale: () => vez === minha,
+    });
+  } finally { operando = false; olho.fechar(false); $('#rodar').disabled = $('#um').disabled = false; }
+  if (r.fim === 'cancelada' || vez !== minha) return;
+  if (r.fim === 'ja') { $('#estado').textContent = `Ele já prefere ${q(alvo)}. Escolha outra pra operar.`; return; }
+  if (r.fim === 'falhou') { $('#estado').textContent = `Não deu: nem com 55 neurônios desligados ele passou a preferir ${q(alvo)}. O cérebro ficou como estava.`; return; }
+  soltarFoco(); cortar(i); modelo = mesa; base = ini; atual = leitura(r.r);
+  const novo = rascunho(modelo, ids, alvo, sorte), n = r.quais.length, todos = furos(modelo.desligados); fila = novo.slice();
+  pacote = empacotar(ids, modelo.desligados);   /* o link leva o trecho até a palavra operada */
+  olho.furar(todos); lado('#lado-antes', ids, velho); lado('#lado-depois', ids, novo);
+  placar(n, `${n > 1 ? 'neurônios desligados bastaram' : 'neurônio desligado bastou'} pra ele preferir ${q(alvo)} a ${q(r.favorita)}. São ${br(todos.length)} de ${br(info.config.camadas * info.config.largura * 4)} no total, e cada um é um furo na íris.`, true);
+  andar(); $('#estado').textContent = `Operado: ${n} de ${br(info.config.camadas * info.config.largura * 4)} neurônios. O antes e o depois estão mais abaixo.`;
+}
+async function religar() {
+  if (lendo || operando) return;
+  parar(); soltarFoco(); fila = []; modelo.desligados = null; olho.furar([]); $('#cirurgia').hidden = true;
+  await reler(base); mostrar(atual); $('#estado').textContent = 'Tudo religado. Daqui pra frente ele escreve com o cérebro inteiro.';
+}
+async function mandar() {
+  const link = location.href.split('#')[0] + '#' + pacote;
+  try { await navigator.clipboard.writeText(link); $('#estado').textContent = 'Link copiado. Quem abrir recebe este mesmo cérebro.'; } catch { $('#estado').textContent = 'Não deu pra copiar aqui.'; }
 }
 
 /* ---------- as 24 cabeças ---------- */
@@ -187,7 +252,10 @@ function contar(m) {
 /* ---------- liga tudo ---------- */
 
 $('#rodar').addEventListener('click', () => (andando ? parar() : andar()));
-$('#um').addEventListener('click', async () => { if (lendo) return; if (andando) { parar(); return; } soltarFoco(); await passo(); $('#estado').textContent = 'Um pedaço por vez: toque de novo.'; });
+$('#um').addEventListener('click', async () => { if (lendo || operando) return; if (andando) { parar(); return; } soltarFoco(); await passo(fila.shift()); $('#estado').textContent = 'Um pedaço por vez: toque de novo.'; });
+$('#m-trocar').addEventListener('click', () => escolherModo('trocar')); $('#m-operar').addEventListener('click', () => escolherModo('operar'));
+$('#religar').addEventListener('click', religar); $('#mandar').addEventListener('click', mandar);
+addEventListener('hashchange', () => { if (info && desempacotar(location.hash, info.config)) location.reload(); });
 $('#ousadia').addEventListener('input', (ev) => { ousadia = +ev.target.value; $('#ousadia-v').textContent = br(ousadia, 1); if (atual) { atual = montar({ ...atual }); if (!andando && foco < 0) mostrar(atual); } });
 $('#forma').addEventListener('submit', (ev) => { ev.preventDefault(); if (!modelo) return; comecar($('#comeco').value.trim() || $('#comeco').placeholder); $('#comeco').blur(); $('#palco').scrollIntoView({ behavior: CALMO ? 'auto' : 'smooth' }); });
 $('#texto').addEventListener('click', (ev) => { const i = ev.target.dataset && ev.target.dataset.i; if (i !== undefined) focar(+i); });
@@ -199,5 +267,12 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && and
 try {
   ({ info, tok, modelo } = await carregar('./modelo/', (a, b) => { $('#estado').textContent = `Acordando: ${br(a / 1e6, 1)} de ${br(b / 1e6, 1)} MB`; }));
   document.querySelectorAll('button:disabled').forEach((b) => { b.disabled = false; });
-  olho.fechar(false); criarMapas(); contar(info.medidas); await comecar(COMECOS[0], !CALMO); if (CALMO) olho.parar(true);
+  olho.fechar(false); criarMapas(); contar(info.medidas);
+  const veio = desempacotar(location.hash, info.config);
+  if (veio) {
+    const f = furos(modelo.desligados = veio.desligados); pacote = location.hash.slice(1); olho.furar(f);
+    placar(f.length, `${f.length > 1 ? 'neurônios desligados' : 'neurônio desligado'}: este cérebro chegou operado. Leia o que ele escreve assim e depois religue tudo pra comparar.`, false);
+    await comecar(veio.ids, false); fila = [atual.topo[0]]; if (!CALMO) andar();
+  } else await comecar(COMECOS[0], !CALMO);
+  if (CALMO) olho.parar(true);
 } catch (erro) { console.error(erro); $('#estado').textContent = 'Não consegui carregar o modelo. Recarregue a página pra tentar de novo.'; }
