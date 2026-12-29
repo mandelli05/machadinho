@@ -1,5 +1,5 @@
 /* A página: escreve pedaço por pedaço e mostra, a cada escolha, os neurônios, a atenção e as opções. */
-import { carregar, chances, sortear, travar } from './gpt.js';
+import { carregar, chances, sortear, travar } from './modelo.js';
 import { criarOlho } from './olho.js';
 
 const $ = (s) => document.querySelector(s);

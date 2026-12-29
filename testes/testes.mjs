@@ -1,7 +1,7 @@
 // node testes/testes.mjs  ·  confere se o JavaScript faz a mesma conta que o treino em Python
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { Modelo, Tokenizador, abrirPesos, chances, sortear, travar } from '../js/gpt.js';
+import { Modelo, Tokenizador, abrirPesos, chances, sortear, travar } from '../js/modelo.js';
 
 const ler = (f) => readFileSync(new URL(f, import.meta.url));
 const info = JSON.parse(ler('../modelo/modelo.json')), ref = JSON.parse(ler('./referencia.json')), bin = ler('../modelo/modelo.bin');

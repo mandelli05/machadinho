@@ -58,7 +58,7 @@ A mesma frase, ao longo do treino:
 | `treino/treinar.py` | O treino, com AdamW escrito à mão. 33 minutos numa CPU de 2 núcleos |
 | `treino/medir.py` | As medidas desta página: trigramas, cópia, hábito de cada cabeça e amostras |
 | `treino/exportar.py` | Leva os pesos para int8, com uma escala por linha |
-| `js/gpt.js` | O modelo no navegador: tokenizador, atenção com cache, sorteio e a trava de palavras, sem biblioteca |
+| `js/modelo.js` | O modelo no navegador: tokenizador, atenção com cache, sorteio e a trava de palavras, sem biblioteca |
 | `js/olho.js` | O olho: a gravura e os 3.072 neurônios, em canvas |
 | `js/pagina.js` | A escrita, os fios, as opções e a troca de palavra |
 | `testes/testes.mjs` | Confere o JavaScript contra o Python e a trava de palavras |
